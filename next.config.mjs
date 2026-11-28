@@ -4,6 +4,10 @@ const nextConfig = {
     ignoreBuildErrors: true,
   },
   images: {
+    // El optimizador de Vercel (/_next/image) está devolviendo 402
+    // (OPTIMIZED_IMAGE_REQUEST_PAYMENT_REQUIRED) por haber superado la cuota
+    // del plan. Sirviendo las imágenes directo desde Blob se ven igual.
+    unoptimized: true,
     remotePatterns: [
       {
         protocol: "https",
