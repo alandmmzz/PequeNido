@@ -4,7 +4,7 @@ import { OptimizeImages, type ImageToOptimize } from "@/components/admin/optimiz
 export const dynamic = "force-dynamic"
 
 export default async function OptimizeImagesPage() {
-  const items = await getProducts()
+  const items = await getProducts({ includeHidden: true })
 
   // Las fotos que ya terminan en .webp son las que subió el formulario con la
   // compresión automática (o una pasada anterior de esta página): se saltean.

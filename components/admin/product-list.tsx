@@ -2,6 +2,7 @@ import Link from "next/link"
 import Image from "next/image"
 import type { ProductRow } from "@/lib/db/schema"
 import { DeleteButton } from "@/components/admin/delete-button"
+import { HideButton } from "@/components/admin/hide-button"
 import { AdminPager } from "@/components/admin/pager"
 
 export function ProductList({
@@ -48,11 +49,16 @@ export function ProductList({
               alt={p.name}
               width={56}
               height={56}
-              className="rounded-md object-cover"
+              className={`rounded-md object-cover ${p.hidden ? "opacity-50 grayscale" : ""}`}
             />
             <div className="flex-1">
               <p className="flex items-center gap-2 font-medium">
                 {p.name}
+                {p.hidden && (
+                  <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-semibold text-muted-foreground">
+                    Oculto
+                  </span>
+                )}
                 {p.promoPrice != null && (
                   <span className="rounded-full bg-primary px-2 py-0.5 text-[10px] font-semibold text-primary-foreground">
                     Promo
@@ -73,6 +79,7 @@ export function ProductList({
             <Link href={`/admin/${p.id}/editar`} className="text-sm text-primary hover:underline">
               Editar
             </Link>
+            <HideButton id={p.id} hidden={p.hidden} />
             <DeleteButton id={p.id} name={p.name} />
           </div>
         ))}
