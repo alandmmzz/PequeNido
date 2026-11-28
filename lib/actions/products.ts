@@ -7,9 +7,13 @@ import { del } from "@vercel/blob"
 import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
 
-export async function getProducts() {
+export async function getProducts({ includeHidden = false }: { includeHidden?: boolean } = {}) {
   try {
-    return await db.select().from(products).orderBy(products.createdAt)
+    return await db
+      .select()
+      .from(products)
+      .where(includeHidden ? undefined : eq(products.hidden, false))
+      .orderBy(products.createdAt)
   } catch (error) {
     // The storefront should remain renderable if Neon is temporarily unavailable
     // in a preview. The admin surface can retry once the database is reachable.
@@ -35,7 +39,7 @@ export async function getProductsPage({
   offset: number
   limit: number
 }) {
-  const conditions = [eq(products.kind, kind)]
+  const conditions = [eq(products.kind, kind), eq(products.hidden, false)]
   if (age) {
     // "ages" es un array de Postgres; esto chequea que el valor esté contenido.
     conditions.push(sql`${products.ages} @> ARRAY[${age}]::text[]`)
@@ -190,6 +194,16 @@ export async function updateProduct(id: string, formData: FormData) {
 
   revalidatePath("/admin")
   redirect("/admin")
+}
+
+export async function setProductHidden(id: string, hidden: boolean) {
+  await db.update(products).set({ hidden, updatedAt: new Date() }).where(eq(products.id, id))
+
+  revalidatePath("/admin")
+  revalidatePath("/")
+  revalidatePath("/juguetes")
+  revalidatePath("/libros")
+  revalidatePath("/regalos")
 }
 
 export async function deleteProduct(id: string) {
