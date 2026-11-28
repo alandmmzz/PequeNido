@@ -35,6 +35,11 @@ async function uploadToBlob(file: File, folder: string) {
   return blob.url
 }
 
+function uploadErrorDetail(error: unknown): string {
+  const message = error instanceof Error ? error.message : String(error)
+  return `Detalle: ${message}`
+}
+
 export function ProductForm({
   action,
   initial,
@@ -74,8 +79,8 @@ export function ProductForm({
     setUploadingImage(true)
     try {
       setImageUrl(await uploadToBlob(file, "principal"))
-    } catch {
-      setImageError("No se pudo subir la imagen. Probá de nuevo.")
+    } catch (error) {
+      setImageError(`No se pudo subir la imagen. ${uploadErrorDetail(error)}`)
     } finally {
       setUploadingImage(false)
       e.target.value = ""
@@ -96,8 +101,8 @@ export function ProductForm({
     try {
       const urls = await Promise.all(files.map((file) => uploadToBlob(file, "galeria")))
       setGalleryUrls((prev) => [...prev, ...urls])
-    } catch {
-      setGalleryError("No se pudieron subir una o más imágenes. Probá de nuevo.")
+    } catch (error) {
+      setGalleryError(`No se pudieron subir una o más imágenes. ${uploadErrorDetail(error)}`)
     } finally {
       setUploadingGallery(false)
       e.target.value = ""
@@ -110,8 +115,8 @@ export function ProductForm({
     setUploadingVideo(true)
     try {
       setVideoUrl(await uploadToBlob(file, "videos"))
-    } catch {
-      alert("No se pudo subir el video. Probá de nuevo.")
+    } catch (error) {
+      alert(`No se pudo subir el video. ${uploadErrorDetail(error)}`)
     } finally {
       setUploadingVideo(false)
       e.target.value = ""
