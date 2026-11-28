@@ -6,12 +6,15 @@ import { upload } from "@vercel/blob/client"
 import { Film, Loader2, X } from "lucide-react"
 import type { ProductRow } from "@/lib/db/schema"
 import { ageRanges, ageIcons, type AgeRange } from "@/lib/products"
+import { compressImage } from "@/lib/compress-image"
 
 // Formatos que el navegador puede mostrar sin problema en todos lados. HEIC
 // (el formato que usan los iPhone por default) no lo admitimos: muchos
 // navegadores no lo renderizan y por eso terminan viéndose cards rotas.
 const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"]
-const MAX_IMAGE_MB = 8
+// Las fotos se achican en el navegador antes de subirse, así que se puede
+// aceptar el original pesado que sale directo del celular.
+const MAX_IMAGE_MB = 25
 
 function validateImageFile(file: File): string | null {
   if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
@@ -78,7 +81,7 @@ export function ProductForm({
     }
     setUploadingImage(true)
     try {
-      setImageUrl(await uploadToBlob(file, "principal"))
+      setImageUrl(await uploadToBlob(await compressImage(file), "principal"))
     } catch (error) {
       setImageError(`No se pudo subir la imagen. ${uploadErrorDetail(error)}`)
     } finally {
@@ -99,7 +102,9 @@ export function ProductForm({
     }
     setUploadingGallery(true)
     try {
-      const urls = await Promise.all(files.map((file) => uploadToBlob(file, "galeria")))
+      const urls = await Promise.all(
+        files.map(async (file) => uploadToBlob(await compressImage(file), "galeria")),
+      )
       setGalleryUrls((prev) => [...prev, ...urls])
     } catch (error) {
       setGalleryError(`No se pudieron subir una o más imágenes. ${uploadErrorDetail(error)}`)
