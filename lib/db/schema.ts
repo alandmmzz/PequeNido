@@ -113,6 +113,24 @@ export const coupons = pgTable("coupons", {
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 })
 
+/**
+ * Una fila por visita (sesión de navegación), no por página vista: así el
+ * conteo es barato para la base. No se guarda la IP; el país y la ciudad
+ * salen de los headers que agrega Vercel.
+ */
+export const visits = pgTable("visits", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  visitorId: text("visitor_id").notNull(), // id anónimo guardado en el navegador
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  path: text("path").notNull(), // página por la que entró
+  country: text("country"),
+  region: text("region"),
+  city: text("city"),
+  source: text("source").notNull(), // Instagram, Google, Directo, etc.
+  referrerHost: text("referrer_host"),
+  device: text("device").notNull(),
+})
+
 export type CouponRow = typeof coupons.$inferSelect
 export type NewCouponRow = typeof coupons.$inferInsert
 export type OrderRow = typeof orders.$inferSelect

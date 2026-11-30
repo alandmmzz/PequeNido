@@ -4,6 +4,7 @@ import type { Metadata, Viewport } from 'next'
 import { Nunito, Fraunces } from 'next/font/google'
 import { CartProvider } from '@/components/cart-provider'
 import { WhatsappButton } from '@/components/whatsapp-button'
+import { VisitTracker } from '@/components/visit-tracker'
 import './globals.css'
 
 const nunito = Nunito({
@@ -54,6 +55,7 @@ export default function RootLayout({
       <body className="font-sans antialiased">
         <CartProvider>{children}</CartProvider>
         <WhatsappButton />
+        <VisitTracker />
         {process.env.NODE_ENV === 'production' && <Analytics />}
         {process.env.NODE_ENV === 'production' && <SpeedInsights />}
       </body>

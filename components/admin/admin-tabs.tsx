@@ -10,6 +10,7 @@ const tabs = [
   { href: "/admin", label: "Productos" },
   { href: "/admin/pedidos", label: "Pedidos" },
   { href: "/admin/cupones", label: "Cupones" },
+  { href: "/admin/visitas", label: "Visitas" },
 ]
 
 export function AdminTabs() {
@@ -47,7 +48,9 @@ export function AdminTabs() {
           // "/admin/nuevo" y "/admin/[id]/editar" también cuentan como la pestaña "Productos".
           const active =
             tab.href === "/admin"
-              ? !pathname.startsWith("/admin/pedidos") && !pathname.startsWith("/admin/cupones")
+              ? !pathname.startsWith("/admin/pedidos") &&
+                !pathname.startsWith("/admin/cupones") &&
+                !pathname.startsWith("/admin/visitas")
               : pathname.startsWith(tab.href)
           return (
             <Link
