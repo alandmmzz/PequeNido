@@ -6,6 +6,7 @@ import { upload } from "@vercel/blob/client"
 import { Film, Loader2, X } from "lucide-react"
 import type { ProductRow } from "@/lib/db/schema"
 import { ageRanges, ageIcons, type AgeRange } from "@/lib/products"
+import { compressImage } from "@/lib/compress-image"
 
 // Formatos que el navegador puede mostrar sin problema en todos lados. HEIC
 // (el formato que usan los iPhone por default) no lo admitimos: muchos
@@ -27,7 +28,8 @@ function validateImageFile(file: File): string | null {
 // mandarlos al server action) para no chocar con el límite de 4.5MB que
 // Vercel le pone al body de las funciones serverless. El form termina
 // mandando solamente las URLs ya subidas.
-async function uploadToBlob(file: File, folder: string) {
+async function uploadToBlob(original: File, folder: string) {
+  const file = original.type.startsWith("image/") ? await compressImage(original) : original
   const blob = await upload(`productos/${folder}/${Date.now()}-${file.name}`, file, {
     access: "public",
     handleUploadUrl: "/api/products/upload",
