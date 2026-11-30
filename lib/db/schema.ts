@@ -20,6 +20,9 @@ export const products = pgTable("products", {
   additionalImages: text("additional_images").array(), // imágenes extra para la galería de la ficha
   video: text("video"), // video opcional del producto; si existe, se muestra primero en la ficha
 
+  // Si está en true, el producto no se muestra en la tienda (por ejemplo, sin stock).
+  hidden: boolean("hidden").notNull().default(false),
+
   // Campos específicos de juguete
   ages: text("ages").array(), // varias franjas posibles, ej. ["0-12m", "12-24m"]
   material: text("material"),

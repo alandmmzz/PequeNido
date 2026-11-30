@@ -12,7 +12,9 @@ import { compressImage } from "@/lib/compress-image"
 // (el formato que usan los iPhone por default) no lo admitimos: muchos
 // navegadores no lo renderizan y por eso terminan viéndose cards rotas.
 const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"]
-const MAX_IMAGE_MB = 8
+// Las fotos se achican en el navegador antes de subirse, así que se puede
+// aceptar el original pesado que sale directo del celular.
+const MAX_IMAGE_MB = 25
 
 function validateImageFile(file: File): string | null {
   if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
@@ -35,6 +37,11 @@ async function uploadToBlob(original: File, folder: string) {
     handleUploadUrl: "/api/products/upload",
   })
   return blob.url
+}
+
+function uploadErrorDetail(error: unknown): string {
+  const message = error instanceof Error ? error.message : String(error)
+  return `Detalle: ${message}`
 }
 
 export function ProductForm({
@@ -75,9 +82,9 @@ export function ProductForm({
     }
     setUploadingImage(true)
     try {
-      setImageUrl(await uploadToBlob(file, "principal"))
-    } catch {
-      setImageError("No se pudo subir la imagen. Probá de nuevo.")
+      setImageUrl(await uploadToBlob(await compressImage(file), "principal"))
+    } catch (error) {
+      setImageError(`No se pudo subir la imagen. ${uploadErrorDetail(error)}`)
     } finally {
       setUploadingImage(false)
       e.target.value = ""
@@ -96,10 +103,12 @@ export function ProductForm({
     }
     setUploadingGallery(true)
     try {
-      const urls = await Promise.all(files.map((file) => uploadToBlob(file, "galeria")))
+      const urls = await Promise.all(
+        files.map(async (file) => uploadToBlob(await compressImage(file), "galeria")),
+      )
       setGalleryUrls((prev) => [...prev, ...urls])
-    } catch {
-      setGalleryError("No se pudieron subir una o más imágenes. Probá de nuevo.")
+    } catch (error) {
+      setGalleryError(`No se pudieron subir una o más imágenes. ${uploadErrorDetail(error)}`)
     } finally {
       setUploadingGallery(false)
       e.target.value = ""
@@ -112,8 +121,8 @@ export function ProductForm({
     setUploadingVideo(true)
     try {
       setVideoUrl(await uploadToBlob(file, "videos"))
-    } catch {
-      alert("No se pudo subir el video. Probá de nuevo.")
+    } catch (error) {
+      alert(`No se pudo subir el video. ${uploadErrorDetail(error)}`)
     } finally {
       setUploadingVideo(false)
       e.target.value = ""

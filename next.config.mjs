@@ -4,9 +4,14 @@ const nextConfig = {
     ignoreBuildErrors: true,
   },
   images: {
-    // Cada combinación única de imagen + ancho + formato + calidad cuenta como
-    // una transformación (el plan gratis incluye 5K/mes). Menos anchos, un solo
-    // formato y caché largo reducen mucho cuántas se generan.
+    // El optimizador de Vercel (/_next/image) está devolviendo 402
+    // (OPTIMIZED_IMAGE_REQUEST_PAYMENT_REQUIRED) por haber superado la cuota
+    // del plan. Sirviendo las imágenes directo desde Blob se ven igual.
+    unoptimized: true,
+    // Si se vuelve a activar el optimizador (quitando `unoptimized`), cada
+    // combinación única de imagen + ancho + formato + calidad cuenta como una
+    // transformación (el plan gratis incluye 5K/mes). Estos valores limitan
+    // cuántas se generan.
     formats: ["image/webp"],
     deviceSizes: [640, 1080, 1920],
     imageSizes: [96, 256, 480],

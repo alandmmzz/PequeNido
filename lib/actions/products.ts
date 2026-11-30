@@ -13,15 +13,21 @@ import { redirect } from "next/navigation"
 const PUBLIC_PRODUCTS_CACHE_SECONDS = 86400
 
 const getCachedProducts = unstable_cache(
-  async () => db.select().from(products).orderBy(products.createdAt),
+  async (includeHidden: boolean) =>
+    db
+      .select()
+      .from(products)
+      .where(includeHidden ? undefined : eq(products.hidden, false))
+      .orderBy(products.createdAt),
   ["public-products"],
   { revalidate: PUBLIC_PRODUCTS_CACHE_SECONDS, tags: ["products"] },
 )
 
 const getCachedProductsPage = unstable_cache(
   async (kind: "toy" | "book" | "gift", age: string | undefined, offset: number, limit: number) => {
-    const conditions = [eq(products.kind, kind)]
+    const conditions = [eq(products.kind, kind), eq(products.hidden, false)]
     if (age) {
+      // "ages" es un array de Postgres; esto chequea que el valor esté contenido.
       conditions.push(sql`${products.ages} @> ARRAY[${age}]::text[]`)
     }
 
@@ -43,9 +49,9 @@ const getCachedProductsPage = unstable_cache(
   { revalidate: PUBLIC_PRODUCTS_CACHE_SECONDS, tags: ["products"] },
 )
 
-export async function getProducts() {
+export async function getProducts({ includeHidden = false }: { includeHidden?: boolean } = {}) {
   try {
-    return await getCachedProducts()
+    return await getCachedProducts(includeHidden)
   } catch (error) {
     // The storefront should remain renderable if Neon is temporarily unavailable
     // in a preview. The admin surface can retry once the database is reachable.
@@ -209,6 +215,16 @@ export async function updateProduct(id: string, formData: FormData) {
   updateTag("products")
   revalidatePath("/admin")
   redirect("/admin")
+}
+
+export async function setProductHidden(id: string, hidden: boolean) {
+  await db.update(products).set({ hidden, updatedAt: new Date() }).where(eq(products.id, id))
+
+  revalidatePath("/admin")
+  revalidatePath("/")
+  revalidatePath("/juguetes")
+  revalidatePath("/libros")
+  revalidatePath("/regalos")
 }
 
 export async function deleteProduct(id: string) {

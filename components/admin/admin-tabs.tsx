@@ -11,6 +11,7 @@ const tabs = [
   { href: "/admin/pedidos", label: "Pedidos" },
   { href: "/admin/cupones", label: "Cupones" },
   { href: "/admin/visitas", label: "Visitas" },
+  { href: "/admin/optimizar-imagenes", label: "Fotos" },
 ]
 
 export function AdminTabs() {
@@ -50,7 +51,8 @@ export function AdminTabs() {
             tab.href === "/admin"
               ? !pathname.startsWith("/admin/pedidos") &&
                 !pathname.startsWith("/admin/cupones") &&
-                !pathname.startsWith("/admin/visitas")
+                !pathname.startsWith("/admin/visitas") &&
+                !pathname.startsWith("/admin/optimizar-imagenes")
               : pathname.startsWith(tab.href)
           return (
             <Link
