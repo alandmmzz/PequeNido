@@ -8,6 +8,15 @@ const nextConfig = {
     // (OPTIMIZED_IMAGE_REQUEST_PAYMENT_REQUIRED) por haber superado la cuota
     // del plan. Sirviendo las imágenes directo desde Blob se ven igual.
     unoptimized: true,
+    // Si se vuelve a activar el optimizador (quitando `unoptimized`), cada
+    // combinación única de imagen + ancho + formato + calidad cuenta como una
+    // transformación (el plan gratis incluye 5K/mes). Estos valores limitan
+    // cuántas se generan.
+    formats: ["image/webp"],
+    deviceSizes: [640, 1080, 1920],
+    imageSizes: [96, 256, 480],
+    qualities: [75],
+    minimumCacheTTL: 60 * 60 * 24 * 31,
     remotePatterns: [
       {
         protocol: "https",
