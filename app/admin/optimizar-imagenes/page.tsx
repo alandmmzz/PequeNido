@@ -1,5 +1,6 @@
 import { getProducts } from "@/lib/actions/products"
 import { OptimizeImages, type ImageToOptimize } from "@/components/admin/optimize-images"
+import { OrphanBlobs } from "@/components/admin/orphan-blobs"
 
 export const dynamic = "force-dynamic"
 
@@ -26,6 +27,7 @@ export default async function OptimizeImagesPage() {
         pesada para liberar espacio. Las fotos nuevas ya se comprimen solas al subirlas.
       </p>
       <OptimizeImages images={images} />
+      <OrphanBlobs />
     </div>
   )
 }
