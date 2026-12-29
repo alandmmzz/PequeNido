@@ -1,22 +1,15 @@
 "use server"
 
-import { cookies } from "next/headers"
 import { revalidatePath } from "next/cache"
 import { desc, eq, inArray } from "drizzle-orm"
 import { db } from "@/lib/db"
 import { coupons, products, type CouponRow } from "@/lib/db/schema"
 import { getEffectivePrice } from "@/lib/products"
 import { calculateDiscountedTotals, isCouponValidAt } from "@/lib/coupon-calculations"
-import { isAdminEmail, SESSION_COOKIE, verifyToken } from "@/lib/auth"
+import { requireAdmin } from "@/lib/require-admin"
 
 const codePattern = /^[A-Z0-9][A-Z0-9_-]{2,31}$/
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
-
-async function requireAdmin() {
-  const cookieStore = await cookies()
-  const email = await verifyToken(cookieStore.get(SESSION_COOKIE)?.value)
-  if (!email || !isAdminEmail(email)) throw new Error("No autorizado")
-}
 
 export async function getCoupons(): Promise<CouponRow[]> {
   await requireAdmin()
