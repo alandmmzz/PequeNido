@@ -1,9 +1,10 @@
 "use server"
 
 import { cookies } from "next/headers"
-import { revalidatePath } from "next/cache"
+import { revalidatePath, updateTag } from "next/cache"
 import { eq } from "drizzle-orm"
 import { del } from "@vercel/blob"
+import { CATALOG_TAG } from "@/lib/catalog"
 import { db } from "@/lib/db"
 import { orderItems, products } from "@/lib/db/schema"
 import { isAdminEmail, SESSION_COOKIE, verifyToken } from "@/lib/auth"
@@ -66,6 +67,7 @@ export async function replaceProductImage({
     console.error("[optimize-images] No se pudo borrar el archivo viejo:", (error as Error).message)
   })
 
+  updateTag(CATALOG_TAG)
   revalidatePath("/admin")
   revalidatePath("/", "layout")
 }

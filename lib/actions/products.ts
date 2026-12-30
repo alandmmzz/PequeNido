@@ -1,19 +1,17 @@
 "use server"
 
+import { CATALOG_TAG, getCatalog } from "@/lib/catalog"
 import { db } from "@/lib/db"
 import { products } from "@/lib/db/schema"
-import { and, desc, eq, sql } from "drizzle-orm"
+import { desc, eq, sql } from "drizzle-orm"
 import { del } from "@vercel/blob"
-import { revalidatePath } from "next/cache"
+import { revalidatePath, updateTag } from "next/cache"
 import { redirect } from "next/navigation"
 
 export async function getProducts({ includeHidden = false }: { includeHidden?: boolean } = {}) {
   try {
-    return await db
-      .select()
-      .from(products)
-      .where(includeHidden ? undefined : eq(products.hidden, false))
-      .orderBy(products.createdAt)
+    if (!includeHidden) return await getCatalog()
+    return await db.select().from(products).orderBy(products.createdAt)
   } catch (error) {
     // The storefront should remain renderable if Neon is temporarily unavailable
     // in a preview. The admin surface can retry once the database is reachable.
@@ -24,9 +22,8 @@ export async function getProducts({ includeHidden = false }: { includeHidden?: b
 
 /**
  * Versión paginada, para el catálogo público (Juguetes/Libros) con el botón
- * "Cargar más". Filtra en la propia consulta a Neon (kind + edad opcional),
- * no trae todo el catálogo de una — así el tamaño de página real limita
- * cuánto se descarga, no solo cuánto se pinta en pantalla.
+ * "Cargar más". Filtra sobre la copia guardada del catálogo (lib/catalog.ts),
+ * sin consultar Neon, y al navegador solo le manda la página pedida.
  */
 export async function getProductsPage({
   kind,
@@ -39,25 +36,12 @@ export async function getProductsPage({
   offset: number
   limit: number
 }) {
-  const conditions = [eq(products.kind, kind), eq(products.hidden, false)]
-  if (age) {
-    // "ages" es un array de Postgres; esto chequea que el valor esté contenido.
-    conditions.push(sql`${products.ages} @> ARRAY[${age}]::text[]`)
-  }
-
-  const where = and(...conditions)
-
   try {
-    const [items, [{ count }]] = await Promise.all([
-      db
-        .select()
-        .from(products)
-        .where(where)
-        .orderBy(desc(products.createdAt))
-        .limit(limit)
-        .offset(offset),
-      db.select({ count: sql<number>`count(*)::int` }).from(products).where(where),
-    ])
+    const matching = (await getCatalog())
+      .filter((product) => product.kind === kind && (!age || product.ages?.includes(age)))
+      .reverse() // la copia viene del más viejo al más nuevo
+    const items = matching.slice(offset, offset + limit)
+    const count = matching.length
 
     return { items, hasMore: offset + items.length < count, total: count }
   } catch (error) {
@@ -146,6 +130,7 @@ export async function createProduct(formData: FormData) {
     pages: kind === "book" ? Number(formData.get("pages")) : null,
   })
 
+  updateTag(CATALOG_TAG)
   revalidatePath("/admin")
   redirect("/admin")
 }
@@ -192,6 +177,7 @@ export async function updateProduct(id: string, formData: FormData) {
     })
     .where(eq(products.id, id))
 
+  updateTag(CATALOG_TAG)
   revalidatePath("/admin")
   redirect("/admin")
 }
@@ -199,6 +185,7 @@ export async function updateProduct(id: string, formData: FormData) {
 export async function setProductHidden(id: string, hidden: boolean) {
   await db.update(products).set({ hidden, updatedAt: new Date() }).where(eq(products.id, id))
 
+  updateTag(CATALOG_TAG)
   revalidatePath("/admin")
   revalidatePath("/")
   revalidatePath("/juguetes")
@@ -213,5 +200,6 @@ export async function deleteProduct(id: string) {
   await cleanupRemovedBlobs([row?.image, row?.video, ...(row?.additionalImages ?? [])])
 
   await db.delete(products).where(eq(products.id, id))
+  updateTag(CATALOG_TAG)
   revalidatePath("/admin")
 }
