@@ -1,21 +1,14 @@
 "use server"
 
-import { cookies } from "next/headers"
 import { revalidatePath, updateTag } from "next/cache"
 import { eq } from "drizzle-orm"
 import { del } from "@vercel/blob"
 import { CATALOG_TAG } from "@/lib/catalog"
 import { db } from "@/lib/db"
 import { orderItems, products } from "@/lib/db/schema"
-import { isAdminEmail, SESSION_COOKIE, verifyToken } from "@/lib/auth"
+import { requireAdmin } from "@/lib/require-admin"
 
 const BLOB_HOST = "blob.vercel-storage.com"
-
-async function requireAdmin() {
-  const cookieStore = await cookies()
-  const email = await verifyToken(cookieStore.get(SESSION_COOKIE)?.value)
-  if (!email || !isAdminEmail(email)) throw new Error("No autorizado")
-}
 
 /**
  * Cambia la foto vieja de un producto por la versión comprimida que el

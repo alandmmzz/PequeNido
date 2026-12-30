@@ -7,8 +7,11 @@ import { desc, eq, sql } from "drizzle-orm"
 import { del } from "@vercel/blob"
 import { revalidatePath, updateTag } from "next/cache"
 import { redirect } from "next/navigation"
+import { requireAdmin } from "@/lib/require-admin"
 
 export async function getProducts({ includeHidden = false }: { includeHidden?: boolean } = {}) {
+  if (includeHidden) await requireAdmin()
+
   try {
     if (!includeHidden) return await getCatalog()
     return await db.select().from(products).orderBy(products.createdAt)
@@ -65,6 +68,8 @@ export async function getProductsAdminPage({
   limit: number
   query?: string
 }) {
+  await requireAdmin()
+
   const where = query ? sql`${products.name} ILIKE ${"%" + query + "%"}` : undefined
 
   const [items, [{ count }]] = await Promise.all([
@@ -82,6 +87,8 @@ export async function getProductsAdminPage({
 }
 
 export async function getProduct(id: string) {
+  await requireAdmin()
+
   const [row] = await db.select().from(products).where(eq(products.id, id))
   return row
 }
@@ -105,6 +112,8 @@ async function cleanupRemovedBlobs(removed: (string | null | undefined)[]) {
 }
 
 export async function createProduct(formData: FormData) {
+  await requireAdmin()
+
   const kind = formData.get("kind") as "toy" | "book"
   const name = formData.get("name") as string
   const additionalImages = formData.getAll("additionalImages").map(String).filter(Boolean)
@@ -136,6 +145,8 @@ export async function createProduct(formData: FormData) {
 }
 
 export async function updateProduct(id: string, formData: FormData) {
+  await requireAdmin()
+
   const [existing] = await db.select().from(products).where(eq(products.id, id))
 
   const kind = formData.get("kind") as "toy" | "book"
@@ -183,6 +194,8 @@ export async function updateProduct(id: string, formData: FormData) {
 }
 
 export async function setProductHidden(id: string, hidden: boolean) {
+  await requireAdmin()
+
   await db.update(products).set({ hidden, updatedAt: new Date() }).where(eq(products.id, id))
 
   updateTag(CATALOG_TAG)
@@ -194,6 +207,8 @@ export async function setProductHidden(id: string, hidden: boolean) {
 }
 
 export async function deleteProduct(id: string) {
+  await requireAdmin()
+
   const [row] = await db.select().from(products).where(eq(products.id, id))
 
   // Borramos de Vercel Blob todo lo asociado al producto para no dejar basura

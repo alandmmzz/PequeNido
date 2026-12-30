@@ -8,6 +8,7 @@ import { calculateDiscountedTotals, isCouponValidAt } from "@/lib/coupon-calcula
 import { mpPreference } from "@/lib/mercadopago"
 import { sendNewOrderNotificationToOwner, sendOrderConfirmationEmail } from "@/lib/order-email"
 import { getEffectivePrice } from "@/lib/products"
+import { requireAdmin } from "@/lib/require-admin"
 import { SHIPPING_COST, type ShippingZone } from "@/lib/shipping"
 
 export type CheckoutItem = {
@@ -275,6 +276,8 @@ export async function getOrdersPage({
   query?: string
   month?: string
 }) {
+  await requireAdmin()
+
   const conditions: SQL[] = []
   if (query) {
     conditions.push(
@@ -308,6 +311,8 @@ export async function getOrdersPage({
 
 /** Meses (YYYY-MM) que tienen al menos un pedido, para el desplegable de filtro. No depende de la paginación. */
 export async function getOrderMonths() {
+  await requireAdmin()
+
   const monthCol = sql<string>`to_char(${orders.createdAt}, 'YYYY-MM')`
   const rows = await db.select({ month: monthCol }).from(orders).groupBy(monthCol).orderBy(desc(monthCol))
   return rows.map((r) => r.month)
@@ -315,6 +320,8 @@ export async function getOrderMonths() {
 
 /** Todos los pedidos de un mes puntual, para el CSV de resumen de ventas. Acotado por mes, no trae todo el historial. */
 export async function getOrdersForMonth(month: string) {
+  await requireAdmin()
+
   const orderRows = await db
     .select()
     .from(orders)
@@ -335,6 +342,8 @@ export async function getOrdersForMonth(month: string) {
 
 /** Todos los pedidos con sus ítems, del más reciente al más viejo. Para el panel de admin. */
 export async function getOrders() {
+  await requireAdmin()
+
   const [allOrders, allItems] = await Promise.all([
     db.select().from(orders).orderBy(desc(orders.createdAt)),
     db.select().from(orderItems),
@@ -352,6 +361,8 @@ export async function getOrders() {
 
 /** Cambia el estado de un pedido a mano desde el panel de admin. */
 export async function updateOrderStatus(id: string, status: OrderRow["status"]) {
+  await requireAdmin()
+
   const [existing] = await db.select().from(orders).where(eq(orders.id, id))
 
   await db.update(orders).set({ status, updatedAt: new Date() }).where(eq(orders.id, id))
